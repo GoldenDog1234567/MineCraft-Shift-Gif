@@ -131,10 +131,21 @@
     </section>
   </main>
 
+  <footer class="site-footer">
+    <img id="visitCount" height="20" alt="累计访问次数" referrerpolicy="no-referrer" hidden>
+  </footer>
+
   <noscript><p class="noscript">本页面需要启用 JavaScript 才能生成 GIF。</p></noscript>
 
   <script type="module" src="./app.js"></script>
   <script>
+    if (location.hostname === 'goldendog1234567.github.io' &&
+        /^\/MineCraft-Shift-Gif\/(?:index\.html)?$/.test(location.pathname)) {
+      const counter = document.getElementById('visitCount');
+      counter.addEventListener('load', () => { counter.hidden = false; }, { once: true });
+      counter.src = 'https://hits.sh/goldendog1234567.github.io/MineCraft-Shift-Gif.svg?label=%E8%AE%BF%E9%97%AE%E6%AC%A1%E6%95%B0&labelColor=18232b&color=233b3b';
+    }
+
     // 直接用 file:// 双击打开时，ES 模块会被浏览器拦截；给出明确提示
     setTimeout(function () {
       if (window.__appReady || location.protocol !== 'file:') return;

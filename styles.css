@@ -404,6 +404,10 @@ code {
 
 .result-file:empty { display: none; }
 
+.site-footer { text-align: center; padding-bottom: 24px; }
+.site-footer:has(img[hidden]) { display: none; }
+.site-footer img { vertical-align: middle; }
+
 /* ---------- 杂项 ---------- */
 .noscript { margin: 20px 24px; color: var(--danger); text-align: center; }
 
