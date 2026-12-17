@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MC 蹲起 GIF 生成器</title>
+  <link rel="icon" href="./assets/pig.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="./assets/pig.svg" alt="" width="52" height="52">
+      <h1>MC 蹲起 GIF 生成器</h1>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls" aria-label="皮肤与输出设置">
+      <div class="tabs" role="tablist" aria-label="皮肤来源">
+        <button class="tab is-active" id="tab-upload" role="tab" aria-selected="true" aria-controls="pane-upload" type="button" data-tab="upload">上传皮肤</button>
+        <button class="tab" id="tab-id" role="tab" aria-selected="false" aria-controls="pane-id" type="button" data-tab="id">正版 MC ID</button>
+      </div>
+
+      <div class="pane" id="pane-upload" role="tabpanel" aria-labelledby="tab-upload">
+        <label class="dropzone" id="dropzone" tabindex="0">
+          <input id="file" type="file" accept="image/png,image/*" hidden>
+          <span class="dz-icon" aria-hidden="true">⇪</span>
+          <span class="dz-title">拖入皮肤 PNG，或点击选择</span>
+        </label>
+      </div>
+
+      <div class="pane hidden" id="pane-id" role="tabpanel" aria-labelledby="tab-id">
+        <form class="idform" id="idform" autocomplete="off">
+          <label class="sr-only" for="playername">正版 Minecraft ID</label>
+          <input id="playername" name="playername" type="text" maxlength="16" spellcheck="false"
+                 placeholder="输入正版 ID" autocomplete="off" autocapitalize="off">
+          <button class="btn primary" id="fetchBtn" type="submit">获取</button>
+        </form>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <div class="skininfo">
+        <canvas id="skinThumb" width="64" height="64" aria-label="当前皮肤贴图"></canvas>
+        <div class="skininfo-text">
+          <div class="skinname" id="skinName">Steve</div>
+          <div class="skinmeta" id="skinMeta">64×64 · 经典模型</div>
+        </div>
+        <div class="seg seg-small" role="group" aria-label="示例皮肤">
+          <button type="button" id="sampleSteveBtn" title="默认 Steve（经典模型）">Steve</button>
+          <button type="button" id="sampleAlexBtn" title="示例 Alex（纤细模型）">Alex</button>
+        </div>
+      </div>
+
+      <div class="options">
+        <div class="seg seg-view" role="radiogroup" aria-label="动作">
+          <label><input type="radio" name="action" value="crouch" checked><span>蹲起</span></label>
+          <label><input type="radio" name="action" value="attack"><span>跳起攻击</span></label>
+        </div>
+        <div class="seg seg-view" role="radiogroup" aria-label="摄像机视角">
+          <label><input type="radio" name="view" value="front" checked><span>正面</span></label>
+          <label><input type="radio" name="view" value="back"><span>背后</span></label>
+        </div>
+
+        <div class="opt-row">
+          <label class="opt">
+            <span>尺寸</span>
+            <select id="sizeSel">
+              <option value="0.25">59×60</option>
+              <option value="0.5">118×120</option>
+              <option value="1" selected>236×239</option>
+              <option value="2">472×478</option>
+              <option value="3">708×717</option>
+            </select>
+          </label>
+          <label class="opt">
+            <span>节奏</span>
+            <select id="delaySel">
+              <option value="20">20 ms</option>
+              <option value="40">40 ms</option>
+              <option value="60" selected>60 ms</option>
+              <option value="80">80 ms</option>
+              <option value="120">120 ms</option>
+              <option value="custom">自定义</option>
+            </select>
+          </label>
+        </div>
+        <label class="opt" id="customDelayField" hidden>
+          <span>自定义时长（ms）</span>
+          <input id="customDelay" type="number" min="20" max="655350" step="10" value="60" inputmode="numeric">
+        </label>
+
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="hdChk"><span>高清贴图（128×+）</span></label>
+          <label class="check"><input type="checkbox" id="smoothChk"> 平滑过渡</label>
+          <label class="check"><input type="checkbox" id="whiteBgChk"> 白色背景</label>
+          <label class="check"><input type="checkbox" id="whiteEdgeChk"><span>残留白边</span></label>
+        </div>
+      </div>
+
+      <button class="btn primary big" id="genBtn" type="button">生成 GIF</button>
+    </section>
+
+    <section class="panel showcase" aria-label="预览与结果">
+      <div class="tiles">
+        <div class="tile">
+          <div class="stage">
+            <canvas id="stage" width="472" height="478" aria-label="3D 动作预览"></canvas>
+          </div>
+          <div class="tile-bar">
+            <button class="btn ghost" id="replayBtn" type="button" title="重播预览动画">重播</button>
+          </div>
+        </div>
+        <div class="tile">
+          <div class="gifbox">
+            <img id="gifImg" alt="生成的动作 GIF" width="236" height="239" hidden>
+          </div>
+          <div class="tile-bar">
+            <button class="btn primary" id="dlBtn" type="button" disabled>下载 GIF</button>
+            <span class="result-file" id="gifFile"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <noscript><p class="noscript">本页面需要启用 JavaScript 才能生成 GIF。</p></noscript>
+
+  <script type="module" src="./app.js"></script>
+  <script>
+    // 直接用 file:// 双击打开时，ES 模块会被浏览器拦截；给出明确提示
+    setTimeout(function () {
+      if (window.__appReady || location.protocol !== 'file:') return;
+      var el = document.getElementById('status');
+      if (el && !el.textContent) {
+        el.className = 'status error';
+        el.textContent = '请通过网站地址打开，或运行 node server.mjs 后打开终端显示的地址。';
+      }
+    }, 2500);
+  </script>
+</body>
+</html>
